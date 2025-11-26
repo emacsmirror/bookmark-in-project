@@ -115,7 +115,7 @@ where the first argument is always ELEMENT, the second is a member of XS."
   (declare (important-return-value t))
   (let ((index 0)
         (test-fn (or (plist-get args :test) #'equal)))
-    (while (and xs (not (funcall test-fn element (car xs))))
+    (while (and xs (null (funcall test-fn element (car xs))))
       (incf index)
       (setq xs (cdr xs)))
     (and xs index)))
@@ -129,7 +129,7 @@ where the first argument is always ELEMENT, the second is a member of XS."
   (let ((xs-length (length xs))
         (index 0)
         (test-fn (or (plist-get args :test) #'equal)))
-    (while (and (< index xs-length) (not (funcall test-fn element (aref xs index))))
+    (while (and (< index xs-length) (null (funcall test-fn element (aref xs index))))
       (incf index))
     (and (< index xs-length) index)))
 
