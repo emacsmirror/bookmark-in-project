@@ -466,7 +466,9 @@ Note that if the file is not opened, it's assumed not to be narrowed."
                     (point-narrow-max (point-max)))
                 (save-restriction
                   (widen)
-                  (bookmark-jump (car item))
+                  ;; Instead of calling `bookmark-jump', call this lower level function
+                  ;; so as not to create messages or set the `bookmark-current-bookmark'.
+                  (bookmark-handle-bookmark (car item))
                   (unless (and (<= point-narrow-min (point)) (<= (point) point-narrow-max))
                     (setq visible nil)))))))))
     visible))
