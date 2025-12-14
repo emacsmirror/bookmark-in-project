@@ -286,12 +286,12 @@ This checks `ffip', `projectile', `project' & `vc' root."
          (alist
           (setq pair (car-safe alist))
           (setq alist (cdr-safe alist))
-          (incf pos-depth)
           (cond
            ((atom pair)) ; Skip anything not a cons.
            ((imenu--subalist-p pair)
             (setq imstack (cons alist imstack))
-            (setq alist (cdr pair)))
+            (setq alist (cdr pair))
+            (incf pos-depth))
            ((number-or-marker-p (setq mark (cdr pair)))
             ;; Ensure the next item isn't nested.
             (when (<= pos-depth pos-best-depth)
