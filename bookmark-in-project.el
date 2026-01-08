@@ -545,7 +545,7 @@ Or DEFAULT if not found."
 
 (defun bookmark-in-project--item-get-position (item)
   "Return the position of bookmark ITEM.
-Note that this must only run on the for bookmarks in the current buffer,
+Note that this must only run for bookmarks in the current buffer,
 otherwise it will switch the buffer."
   (declare (important-return-value t))
   ;; Note that edits to the document mean: (alist-get 'position item)
@@ -559,7 +559,7 @@ otherwise it will switch the buffer."
 ;; Doesn't attempt to handle errors, just skip them.
 (defun bookmark-in-project--item-get-position-or-nil (item)
   "Return the position of bookmark ITEM.
-Note that this must only run on the for bookmarks in the current buffer,
+Note that this must only run for bookmarks in the current buffer,
 otherwise it will switch the buffer."
   (declare (important-return-value t))
   ;; Note that edits to the document mean: (alist-get 'position item)
@@ -843,7 +843,7 @@ Returning the next bookmark or nil."
                                              (t
                                               (format " (%d skipped)" skip))))))))
        (t
-        ;; Note that this is  unlikely.
+        ;; Note that this is unlikely.
         (when bookmark-in-project-verbose-cycle
           (bookmark-in-project--message "unable to cycle %d bookmarks in %S!"
                                         (length bm-list)

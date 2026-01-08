@@ -2,7 +2,7 @@
 Bookmark in Project
 ###################
 
-By default Emacs built-in bookmark are global (shared across all projects),
+By default Emacs built-in bookmarks are global (shared across all projects),
 This package exposes functions that limit bookmarks to the current project.
 
 Available via `melpa <https://melpa.org/#/bookmark-in-project>`__.
@@ -21,7 +21,7 @@ the functionality of existing built-in commands.
 Usage
 =====
 
-This package doesn't make any and changes to Emacs bookmarking functionality.
+This package doesn't make any changes to Emacs bookmarking functionality.
 Instead it exposes commands which you may bind to keys
 
 The key features provided are:
@@ -83,8 +83,8 @@ but may be extended to adjust default behavior.
 ``bookmark-in-project-verbose-toggle``
    Show a message when toggling bookmarks.
 
-``bookmark-in-project-verbose-jump``
-   Show a message when jumping to next/previous bookmarks.
+``bookmark-in-project-verbose-cycle``
+   Show a message when cycling between bookmarks.
 
 ``bookmark-in-project-use-completion-ivy``
    Use the IVY completion framework (when available).
