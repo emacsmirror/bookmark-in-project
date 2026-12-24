@@ -377,7 +377,7 @@ This checks `ffip', `projectile', `project' & `vc' root."
   "Ensure NAME is unique in BM-LIST, returning the unique name."
   (declare (important-return-value t))
   ;; Remove the number suffix (so there is no chance we add multiple).
-  (setq name (replace-regexp-in-string "~[[:digit:]]+'" "" name))
+  (setq name (replace-regexp-in-string "~[[:digit:]]+\\'" "" name))
 
   (let ((name-ls-exists (list)))
     (while bm-list
