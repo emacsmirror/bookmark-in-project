@@ -29,6 +29,8 @@
 (require 'bookmark)
 ;; Use for creating text for the context at the current point.
 (require 'imenu)
+;; Use for `seq-position'.
+(require 'seq)
 
 
 ;; ---------------------------------------------------------------------------
@@ -100,32 +102,6 @@ This is done without adjusting trailing slashes or following links."
   (let ((file-name-handler-alist nil))
     ;; Expand user `~' and default directory.
     (expand-file-name path)))
-
-(defun bookmark-in-project--nth-elt (element xs &rest args)
-  "Return zero-indexed position of ELEMENT in list XS, or nil if absent.
-Optional ARGS, may contain :test keyword argument,
-its value is used instead of `equal' for comparison,
-where the first argument is always ELEMENT, the second is a member of XS."
-  (declare (important-return-value t))
-  (let ((index 0)
-        (test-fn (or (plist-get args :test) #'equal)))
-    (while (and xs (null (funcall test-fn element (car xs))))
-      (incf index)
-      (setq xs (cdr xs)))
-    (and xs index)))
-
-(defun bookmark-in-project--nth-vec (element xs &rest args)
-  "Return zero-indexed position of ELEMENT in vector XS, or nil if absent.
-Optional ARGS, may contain :test keyword argument,
-its value is used instead of `equal' for comparison,
-where the first argument is always ELEMENT, the second is a member of XS."
-  (declare (important-return-value t))
-  (let ((xs-length (length xs))
-        (index 0)
-        (test-fn (or (plist-get args :test) #'equal)))
-    (while (and (< index xs-length) (null (funcall test-fn element (aref xs index))))
-      (incf index))
-    (and (< index xs-length) index)))
 
 
 ;; ---------------------------------------------------------------------------
@@ -652,10 +628,7 @@ Returning the next bookmark or nil."
           (bookmark-in-project--pretty-items-by-file-vector pi-list (list filepath-current)))
          (files-len (length filepath-pi-list-pairs))
          ;; No need to check if `i-best' is non-nil as the file was explicitly added.
-         (i-best
-          (bookmark-in-project--nth-vec filepath-current filepath-pi-list-pairs
-                                        :test
-                                        (lambda (self other) (string-equal self (car other))))))
+         (i-best (seq-position (mapcar #'car filepath-pi-list-pairs) filepath-current)))
 
     ;; It's possible there is only one buffer, in that case do nothing.
     ;; We could check the file exists.
@@ -735,7 +708,7 @@ Returning the next bookmark or nil."
          ((string-equal filepath-iter filepath-item)
           (setq pi-list-iter (bookmark-in-project--pi-list-sorted-by-pos pi-list-iter))
           ;; The result is never nil, no need to account for this case.
-          (incf index (bookmark-in-project--nth-elt pi pi-list-iter))
+          (incf index (seq-position pi-list-iter pi))
           ;; Break.
           (setq i filepath-bm-list-pairs-len))
 
