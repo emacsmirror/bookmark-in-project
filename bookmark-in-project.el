@@ -197,15 +197,22 @@ PATH is a list of names, starting with the item followed by its PARENTS."
        (bookmark-in-project--imenu-flatten (cdr pair) (cons (car pair) parents)))
       (t
        (let ((mark (cdr pair)))
-         (when (integer-or-marker-p mark)
-           (list
-            (cons
-             (cons (car pair) parents)
-             (cond
-              ((markerp mark)
-               (marker-position mark))
-              (t
-               mark)))))))))
+         ;; NOTE: skip markers that point nowhere (their position is nil).
+         ;; Unlikely but possible when:
+         ;; - `clone-indirect-buffer' was used, as the clone shares the index,
+         ;;   re-scanning in one buffer clears the markers cached by the other.
+         ;; - A back-end returns markers into a buffer that was since killed.
+         ;; The name may lack context until `imenu' re-scans, accept the limitation.
+         (let ((pos
+                (cond
+                 ((markerp mark)
+                  (marker-position mark))
+                 ((integerp mark)
+                  mark)
+                 (t
+                  nil))))
+           (when pos
+             (list (cons (cons (car pair) parents) pos))))))))
    alist))
 
 (defun bookmark-in-project--context-id-at-point (pos)
