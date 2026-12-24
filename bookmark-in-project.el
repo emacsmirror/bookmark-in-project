@@ -40,12 +40,7 @@
       "Increment PLACE by DELTA or 1."
       (declare (debug (gv-place &optional form)))
       (gv-letplace (getter setter) place
-        (funcall setter `(+ ,getter ,(or delta 1)))))
-    (defmacro decf (place &optional delta)
-      "Decrement PLACE by DELTA or 1."
-      (declare (debug (gv-place &optional form)))
-      (gv-letplace (getter setter) place
-        (funcall setter `(- ,getter ,(or delta 1)))))))
+        (funcall setter `(+ ,getter ,(or delta 1)))))))
 
 
 ;; ---------------------------------------------------------------------------
@@ -210,6 +205,33 @@ This checks `ffip', `projectile', `project' & `vc' root."
    (bookmark-in-project--canonicalize-path
     (or (funcall bookmark-in-project-project-root) default-directory))))
 
+(defun bookmark-in-project--imenu-flatten (alist parents)
+  "Return a flat list of (PATH . POSITION) for the `imenu' ALIST, in order.
+PATH is a list of names, starting with the item followed by its PARENTS."
+  (declare (important-return-value t))
+  ;; Elements of alist are either ("name" . marker), or
+  ;; ("submenu" ("name" . marker) ... ). The list can be
+  ;; Arbitrarily nested.
+  (mapcan
+   (lambda (pair)
+     (cond
+      ((atom pair) ; Skip anything not a cons.
+       nil)
+      ((imenu--subalist-p pair)
+       (bookmark-in-project--imenu-flatten (cdr pair) (cons (car pair) parents)))
+      (t
+       (let ((mark (cdr pair)))
+         (when (integer-or-marker-p mark)
+           (list
+            (cons
+             (cons (car pair) parents)
+             (cond
+              ((markerp mark)
+               (marker-position mark))
+              (t
+               mark)))))))))
+   alist))
+
 (defun bookmark-in-project--context-id-at-point (pos)
   "Return context text at POS (used for automatic bookmark names)."
   (declare (important-return-value t))
@@ -228,86 +250,28 @@ This checks `ffip', `projectile', `project' & `vc' root."
           (goto-char pos)
           (pos-eol)))
 
-  (let ((alist imenu--index-alist)
-        (pair nil)
-        (mark nil)
-        (imstack nil)
-        (result nil)
-        (result-stack (list))
+  (let ((items (bookmark-in-project--imenu-flatten imenu--index-alist nil))
+        (path-best nil)
         (pos-best -1)
-        (pos-best-depth nil)
-        (pos-depth 0)
         (pos-next (point-max)))
-    ;; Elements of alist are either ("name" . marker), or
-    ;; ("submenu" ("name" . marker) ... ). The list can be
-    ;; Arbitrarily nested.
-    (while (or alist imstack)
-      (cond
-       (alist
-        (setq pair (car-safe alist))
-        (setq alist (cdr-safe alist))
-        (cond
-         ((atom pair)) ; Skip anything not a cons.
-         ((imenu--subalist-p pair)
-          (setq imstack (cons alist imstack))
-          (setq alist (cdr pair))
-          (incf pos-depth)
-          (push (car pair) result-stack))
-         ((integer-or-marker-p (setq mark (cdr pair)))
-          (let ((pos-test
-                 (cond
-                  ((markerp mark)
-                   (marker-position mark))
-                  (t
-                   mark))))
-            (when (and (> pos-test pos-best) (> pos pos-test))
-              ;; Store result and it's parents.
-              (setq result (cons (car pair) result-stack))
-              (setq pos-best pos-test)
-              (setq pos-best-depth pos-depth))))))
-       (t
-        (setq alist (car imstack))
-        (setq imstack (cdr imstack))
-        (decf pos-depth)
-        (pop result-stack))))
-
-    ;; Loop again to calculate 'pos-next',
-    ;; do this in a separate loop since we need to be sure the nested depth
-    ;; is not greater than the item directly before the cursor since it doesn't
-    ;; make sense to calculate the percentage - limiting it by child nodes of the current scope.
-    (when pos-best-depth
-      (setq alist imenu--index-alist)
-      (setq imstack nil)
-      (while (or alist imstack)
-        (cond
-         (alist
-          (setq pair (car-safe alist))
-          (setq alist (cdr-safe alist))
-          (cond
-           ((atom pair)) ; Skip anything not a cons.
-           ((imenu--subalist-p pair)
-            (setq imstack (cons alist imstack))
-            (setq alist (cdr pair))
-            (incf pos-depth))
-           ((integer-or-marker-p (setq mark (cdr pair)))
-            ;; Ensure the next item isn't nested.
-            (when (<= pos-depth pos-best-depth)
-              (let ((pos-test
-                     (cond
-                      ((markerp mark)
-                       (marker-position mark))
-                      (t
-                       mark))))
-                (when (and (> pos-next pos-test) (> pos-test pos))
-                  (setq pos-next pos-test)))))))
-         (t
-          (setq alist (car imstack))
-          (setq imstack (cdr imstack))
-          (decf pos-depth)))))
+    (pcase-dolist (`(,path . ,pos-test) items)
+      (when (and (> pos-test pos-best) (> pos pos-test))
+        (setq path-best path)
+        (setq pos-best pos-test)))
 
     (cond
-     (result
-      (setq result (nreverse result))
+     (path-best
+      ;; Loop again to calculate 'pos-next',
+      ;; do this in a separate loop since we need to be sure the nested depth
+      ;; is not greater than the item directly before the cursor since it doesn't
+      ;; make sense to calculate the percentage - limiting it by child nodes of the current scope.
+      (pcase-dolist (`(,path . ,pos-test) items)
+        (when (and (> pos-next pos-test)
+                   (> pos-test pos)
+                   ;; Ensure the next item isn't nested.
+                   (<= (length path) (length path-best)))
+          (setq pos-next pos-test)))
+
       (let ((text
              (string-join
               (mapcar
@@ -316,7 +280,7 @@ This checks `ffip', `projectile', `project' & `vc' root."
                  ;; add additional type info with properties.
                  ;; In our case the identifier is enough, so clip off any additional info.
                  (substring-no-properties text 0 (next-property-change 0 text)))
-               result)
+               (reverse path-best))
               ", ")))
 
         (let ((lines-rel (count-lines pos-best pos)))
