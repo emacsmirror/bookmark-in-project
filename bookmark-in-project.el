@@ -457,21 +457,6 @@ Argument PROJ-DIR may be used for abbreviation."
 ;; ---------------------------------------------------------------------------
 ;; Bookmark Function Implementation
 
-(defun bookmark-in-project--placeholder-item (direction)
-  "Create a fake bookmark item for the purpose of comparison.
-Argument DIRECTION represents the stepping direction (in -1 1)."
-  (declare (important-return-value t))
-  (cons
-   "<fake-bookmark>"
-   (list
-    (cons 'filename buffer-file-name)
-    (cons
-     'position
-     (pcase direction
-       (+1 (max (1+ (point)) (pos-eol)))
-       (-1 (min (1- (point)) (pos-bol)))
-       (_ (error "Invalid direction")))))))
-
 (defun bookmark-in-project--item-handle-or-nil (item)
   "Jump to ITEM, returning non-nil on success."
   (declare (important-return-value t))
@@ -873,31 +858,30 @@ Returning the next bookmark or nil."
 Argument CURRENT-LINE-ONLY when non-nil,
 only bookmarks on the current line will be considered."
   (declare (important-return-value t))
-  (let ((current-filename
-         (bookmark-in-project--item-get-filename (bookmark-in-project--placeholder-item 1))))
-    (cond
-     ((string-empty-p current-filename)
-      nil)
-     (t
-      (let ((bm-list bookmark-alist)
-            (pos-delta-best most-positive-fixnum)
-            (item-found nil)
-            (bol (pos-bol))
-            (eol (pos-eol)))
-        (while bm-list
-          (let ((item (pop bm-list)))
-            (when (string-equal current-filename (bookmark-in-project--item-get-filename item))
-              (let ((pos (bookmark-in-project--item-get-position item)))
-                (when (cond
-                       (current-line-only
-                        (and (<= bol pos) (<= pos eol)))
-                       (t
-                        (<= pos eol)))
-                  (let ((pos-delta-test (abs (- pos (point)))))
-                    (when (< pos-delta-test pos-delta-best)
-                      (setq item-found item)
-                      (setq pos-delta-best pos-delta-test))))))))
-        item-found)))))
+  (cond
+   ((null buffer-file-name)
+    nil)
+   (t
+    (let ((current-filename (bookmark-in-project--canonicalize-path buffer-file-name))
+          (bm-list bookmark-alist)
+          (pos-delta-best most-positive-fixnum)
+          (item-found nil)
+          (bol (pos-bol))
+          (eol (pos-eol)))
+      (while bm-list
+        (let ((item (pop bm-list)))
+          (when (string-equal current-filename (bookmark-in-project--item-get-filename item))
+            (let ((pos (bookmark-in-project--item-get-position item)))
+              (when (cond
+                     (current-line-only
+                      (and (<= bol pos) (<= pos eol)))
+                     (t
+                      (<= pos eol)))
+                (let ((pos-delta-test (abs (- pos (point)))))
+                  (when (< pos-delta-test pos-delta-best)
+                    (setq item-found item)
+                    (setq pos-delta-best pos-delta-test))))))))
+      item-found))))
 
 (defun bookmark-in-project--remap-name (bm-list-src bm-list-dst name)
   "Translate NAME from its value in BM-LIST-SRC to its value in BM-LIST-DST."
