@@ -253,7 +253,7 @@ This checks `ffip', `projectile', `project' & `vc' root."
           (setq alist (cdr pair))
           (incf pos-depth)
           (push (car pair) result-stack))
-         ((number-or-marker-p (setq mark (cdr pair)))
+         ((integer-or-marker-p (setq mark (cdr pair)))
           (let ((pos-test
                  (cond
                   ((markerp mark)
@@ -289,7 +289,7 @@ This checks `ffip', `projectile', `project' & `vc' root."
             (setq imstack (cons alist imstack))
             (setq alist (cdr pair))
             (incf pos-depth))
-           ((number-or-marker-p (setq mark (cdr pair)))
+           ((integer-or-marker-p (setq mark (cdr pair)))
             ;; Ensure the next item isn't nested.
             (when (<= pos-depth pos-best-depth)
               (let ((pos-test
@@ -525,9 +525,9 @@ Argument DIRECTION represents the stepping direction (in -1 1)."
   "Return the filename from a bookmark (ITEM)."
   (declare (important-return-value t))
   (let ((filepath
-         (or (alist-get 'filename item)
+         (or (alist-get 'filename (cdr item))
              ;; Filename from the buffer.
-             (let ((buf (alist-get 'buf item)))
+             (let ((buf (alist-get 'buf (cdr item))))
                (when (stringp buf)
                  (setq buf (get-buffer buf)))
                (when buf
