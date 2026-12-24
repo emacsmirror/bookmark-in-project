@@ -538,10 +538,10 @@ Argument DIRECTION represents the stepping direction (in -1 1)."
      (t
       ""))))
 
-(defun bookmark-in-project--item-get-position-property (item &optional default)
+(defun bookmark-in-project--item-get-position-property (item default)
   "Return the position from a bookmark (ITEM).
 Or DEFAULT if not found."
-  (alist-get 'position item default))
+  (or (alist-get 'position (cdr item)) default))
 
 (defun bookmark-in-project--item-get-position (item)
   "Return the position of bookmark ITEM.
